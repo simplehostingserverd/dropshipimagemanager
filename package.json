@@ -1,0 +1,13 @@
+{
+  "name": "dropshipimagemanager",
+  "private": true,
+  "workspaces": [
+    "infra",
+    "services/*",
+    "shared"
+  ],
+  "scripts": {
+    "build": "bun run build",
+    "dev": "bun run dev"
+  }
+}

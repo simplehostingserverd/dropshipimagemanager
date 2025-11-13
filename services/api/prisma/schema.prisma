@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  syncLogs SyncLog[]
+
+  @@map("users")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  sku         String   @unique
+  title       String
+  cjId        String?  @unique
+  lastIngestedAt DateTime?
+  status      String   @default("pending") // pending, processed, approved
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  images     Image[]
+  syncLogs   SyncLog[]
+
+  @@map("products")
+}
+
+model Image {
+  id            String   @id @default(cuid())
+  productId     String
+  sku           String
+  filename      String
+  pathRaw       String?
+  pathProcessed String?
+  width         Int?
+  height        Int?
+  mime          String?
+  tags          Json?    // jsonb for tags/metadata
+  status        String   @default("pending") // pending, processed, approved, rejected
+  hash          String?  // sha256
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  versions      ImageVersion[]
+
+  @@map("images")
+}
+
+model ImageVersion {
+  id        String   @id @default(cuid())
+  imageId   String
+  versionType String // thumb, web, retina, webp
+  path      String
+  sizePx    Int?     // width or height depending on type
+  createdAt DateTime @default(now())
+
+  image     Image    @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@map("image_versions")
+}
+
+model SyncLog {
+  id            String   @id @default(cuid())
+  productId     String
+  shopifyProductId String?
+  userId        String?
+  action        String   // sync, approve, reject
+  status        String   // success, failed
+  message       String?
+  createdAt     DateTime @default(now())
+
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user          User?    @relation(fields: [userId], references: [id])
+
+  @@map("sync_logs")
+}

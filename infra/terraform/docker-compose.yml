@@ -1,0 +1,56 @@
+services:
+  api:
+    build: ../services/api
+    command: ["npx", "ts-node", "index.ts"]
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - VULTR_S3_ENDPOINT=${VULTR_S3_ENDPOINT}
+      - VULTR_S3_KEY=${VULTR_S3_KEY}
+      - VULTR_S3_SECRET=${VULTR_S3_SECRET}
+      - S3_BUCKET=${S3_BUCKET}
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "4000:4000"
+
+  worker:
+    build: ../services/worker
+    command: ["npx", "ts-node", "index.ts"]
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - VULTR_S3_ENDPOINT=${VULTR_S3_ENDPOINT}
+      - VULTR_S3_KEY=${VULTR_S3_KEY}
+      - VULTR_S3_SECRET=${VULTR_S3_SECRET}
+      - S3_BUCKET=${S3_BUCKET}
+    depends_on:
+      - redis
+
+  web:
+    build: ../services/web
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+      - NEXT_PUBLIC_S3_ENDPOINT=${VULTR_S3_ENDPOINT}
+      - NEXT_PUBLIC_S3_BUCKET=${S3_BUCKET}
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: dropship
+      POSTGRES_PASSWORD: dropship
+      POSTGRES_DB: dropship
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
